@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
 
-export default function Stopwatch() {
+export default function Stopwatch({ onStart = () => {}, onStop = () => {}, onReset = () => {} }) {
   const [time, setTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef(null);
@@ -11,6 +11,7 @@ export default function Stopwatch() {
   const start = () => {
     if (isRunning) return;
     setIsRunning(true);
+    onStart();
     // Store the time when the timer was started.
     // Subtract the current `time` so that it resumes from where it was paused.
     startTimeRef.current = Date.now() - time;
@@ -23,11 +24,18 @@ export default function Stopwatch() {
   };
 
   const pause = () => {
+    if(!isRunning) return;
     setIsRunning(false);
     clearInterval(intervalRef.current);
+    onStop(time);
   };
 
   const reset = () => {
+    if (isRunning) {
+      onStop(time);
+    }
+    // *** Tell the parent that the timer has been reset ***
+    onReset();
     setIsRunning(false);
     clearInterval(intervalRef.current);
     setTime(0);
@@ -35,8 +43,8 @@ export default function Stopwatch() {
 
   const formatTime = (ms) => {
     const hour = Math.floor(ms / 3600000);
-    const minutes = Math.floor(ms / 60000);
-    const seconds = Math.floor((ms % 60000) / 1000);
+    const minutes = Math.floor((ms / 60000) % 60);
+    const seconds = Math.floor((ms / 1000) % 60);
     const milliseconds = Math.floor((ms % 1000) / 10);
 
     return (
